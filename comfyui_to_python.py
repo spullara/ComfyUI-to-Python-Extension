@@ -263,7 +263,9 @@ class CodeGenerator:
                     inputs["unique_id"] = random.randint(1, 2**64)
 
             # Create executed variable and generate code
-            executed_variables[idx] = f"{self.clean_variable_name(class_type)}_{idx}"
+            # Sanitize the node ID by replacing colons with underscores to create valid Python variable names
+            sanitized_idx = str(idx).replace(":", "_")
+            executed_variables[idx] = f"{self.clean_variable_name(class_type)}_{sanitized_idx}"
             inputs = self.update_inputs(inputs, executed_variables)
 
             if is_special_function:
@@ -411,7 +413,11 @@ class CodeGenerator:
             + ["", main_function_code, "", 'if __name__ == "__main__":', "\tmain()"]
         )
         # Format the final code according to PEP 8 using the Black library
-        final_code = black.format_str(final_code, mode=black.Mode())
+        try:
+            final_code = black.format_str(final_code, mode=black.Mode())
+        except Exception as e:
+            print(f"Warning: Black formatting failed: {e}")
+            print("Returning unformatted code. Check for syntax errors.")
 
         return final_code
 
